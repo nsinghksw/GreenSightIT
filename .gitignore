@@ -1,0 +1,32 @@
+# Copyright (c) 2026 Nishant Singh
+# SPDX-License-Identifier: MIT
+
+# Secrets and per-run files - NEVER commit these
+# tokens (credentials.json), share links, QR codes, alert settings, logs
+.runtime/
+# approver private key for signed agent settings
+approver/
+# HTTPS certificate and private key (make_cert.py)
+certs/
+*.pem
+*.key
+# each agent's applied settings (written next to the agent)
+client/.settings_*.json
+
+# Databases (demo.sqlite3 for tests, pilot.sqlite3 for real use)
+data/*
+!data/.gitkeep
+*.log
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

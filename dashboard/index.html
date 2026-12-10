@@ -1,0 +1,594 @@
+<!doctype html>
+<!-- Copyright (c) 2026 Nishant Singh
+     SPDX-License-Identifier: MIT -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GreenSight IT: Evidence-Based IT Resource Planning for Cost, Carbon and E-Waste Optimization</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css?v=2.1.8">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <div class="eyebrow">SUSTAINABLE IT RESOURCE PLANNING</div>
+    <h1>GreenSight IT</h1>
+    <div class="tagline">See the evidence &rarr; compare the options &rarr; a person decides</div>
+  </div>
+  <div class="hdr-right">
+    <span id="sourceBadge" class="badge" title="Demo: hypothetical 10,000-user company; simulated systems are labelled">CONNECTING</span>
+    <div id="simClock" class="simclock" hidden></div>
+  </div>
+</header>
+
+<div class="toolbar">
+  <nav class="secnav" id="secnav" role="tablist" aria-label="Sections">
+    <button class="sec" data-sec="start">Start</button>
+    <button class="sec" data-sec="see">See: current state</button>
+    <button class="sec" data-sec="compare">Compare</button>
+    <button class="sec" data-sec="decide">Decide</button>
+    <button class="sec" data-sec="alerts">Alerts <span id="secBadge" class="tbadge" hidden></span></button>
+    <button class="sec right" data-sec="admin" title="Setup: agents, notifications, how it works">&#9881; Admin</button>
+  </nav>
+  <nav class="tabs" role="tablist" aria-label="Pages">
+    <button class="tab" data-sec="start" data-tab="summary" role="tab">Summary</button>
+    <button class="tab active" data-sec="start" data-tab="guide" role="tab">Guided demo</button>
+    <button class="tab" data-sec="see" data-tab="overview" role="tab">Overview</button>
+    <button class="tab" data-sec="see" data-tab="progress" role="tab">Progress</button>
+    <button class="tab" data-sec="see" data-tab="baseline" role="tab">Carbon baseline</button>
+    <button class="tab" data-sec="see" data-tab="regions" role="tab">Regions &amp; grid</button>
+    <button class="tab" data-sec="see" data-tab="fleet" role="tab">Devices</button>
+    <button class="tab" data-sec="see" data-tab="external" role="tab">Cloud &amp; colocation</button>
+    <button class="tab" data-sec="compare" data-tab="options" role="tab">Options &amp; groups</button>
+    <button class="tab" data-sec="compare" data-tab="actions" role="tab">Device detail</button>
+    <button class="tab" data-sec="compare" data-tab="patterns" role="tab">Usage patterns</button>
+    <button class="tab" data-sec="compare" data-tab="data" role="tab">Dark data</button>
+    <button class="tab" data-sec="decide" data-tab="business" role="tab">Business case</button>
+    <button class="tab" data-sec="alerts" data-tab="exceptions" role="tab">Alerts <span id="excBadge" class="tbadge" hidden></span></button>
+    <button class="tab" data-sec="admin" data-tab="agents" role="tab">Agents</button>
+    <button class="tab" data-sec="admin" data-tab="alerts" role="tab">Notifications</button>
+    <button class="tab" data-sec="admin" data-tab="methods" role="tab">How it works</button>
+  </nav>
+  <div class="controls">
+    <label title="Your organisation's regions (not cloud regions)">Region
+      <select id="region"><option value="">All regions</option></select>
+    </label>
+    <label>Window
+      <select id="window">
+        <option value="300">5 min</option>
+        <option value="900">15 min</option>
+        <option value="3600" selected>1 hour</option>
+        <option value="28800">8 hours</option>
+        <option value="86400">24 hours</option>
+      </select>
+    </label>
+    <label title="How often the page refreshes itself">&#8635;
+      <select id="every" aria-label="Auto-refresh">
+        <option value="2">2 s</option>
+        <option value="5" selected>5 s</option>
+        <option value="60">1 min</option>
+        <option value="300">5 min</option>
+        <option value="0">Off</option>
+      </select>
+    </label>
+    <button id="refresh" class="btn ghost" title="Refresh now">Refresh</button>
+    <details class="dlmenu"><summary class="btn ghost">Download &#9662;</summary>
+      <div class="dlpanel">
+        <button id="dlXlsx" class="btn">Excel report</button>
+        <select id="dlCsv" aria-label="Download CSV">
+          <option value="">CSV&hellip;</option>
+          <option value="summary">Summary</option>
+          <option value="exceptions">Alerts</option>
+          <option value="events">Events</option>
+          <option value="regions">Regions</option>
+          <option value="sites">Sites</option>
+          <option value="external">Cloud &amp; colocation</option>
+          <option value="fleet">Devices</option>
+          <option value="actions">Device detail</option>
+          <option value="baseline">Baseline</option>
+          <option value="grid_factors">Grid factors</option>
+        </select>
+        <button id="export" class="btn ghost">JSON</button>
+      </div>
+    </details>
+    <button id="shareBtn" class="btn ghost" title="QR code and link for read-only viewers">Share</button>
+    <label title="Changes the layout only; what each key may do is enforced by the server">View
+      <select id="role">
+        <option value="admin">Admin</option>
+        <option value="leader">Leader</option>
+        <option value="engineer">On-call engineer</option>
+        <option value="viewer">Viewer</option>
+      </select>
+    </label>
+    <span id="status" class="status">-</span>
+  </div>
+</div>
+
+<div id="tokenPanel" class="tokenpanel" hidden>
+  <p>Enter the dashboard <b>Read token</b> from <code>.runtime/credentials.json</code> (never the write token).</p>
+  <input id="tokenInput" type="password" autocomplete="off" placeholder="Read token">
+  <button id="tokenSave" class="btn">Connect</button>
+</div>
+
+<main>
+<!-- ========================================================= OVERVIEW -->
+<section id="tab-summary" class="panel">
+  <div class="notice"><b>Summary for leaders:</b> progress since the baseline, the decisions waiting and what needs attention. Read-only; every change still needs the owner's approval and is measured again.</div>
+  <div class="kpis" id="sumKpis"></div>
+  <div class="grid2">
+    <div class="card"><h3>Decisions waiting <span class="muted small" id="sumDecN"></span></h3><div class="tablewrap" style="max-height:none"><table class="fleet" id="sumDec"></table></div>
+      <button class="btn ghost" id="sumToFind">Open options &amp; groups</button></div>
+    <div class="card"><h3>Needs attention</h3><div id="sumAttn"></div><button class="btn ghost" id="sumToAlerts">Open alerts</button></div>
+  </div>
+  <div class="card"><h3>Options at a glance <span class="muted small">(packages built from the evidence; organization figures scaled from the monitored devices)</span></h3>
+    <div class="tablewrap" style="max-height:none"><table class="fleet clickrow" id="sumOpts"></table></div><div class="small" id="sumTop"></div>
+    <button class="btn ghost" id="sumToOpts">Compare the options</button></div>
+  <div class="card"><h3>Business case (selected package)</h3><div class="kpis" id="sumBiz"></div><button class="btn ghost" id="sumToBiz">Open the full business case</button></div>
+</section>
+
+<section id="tab-progress" class="panel">
+  <div class="notice"><b>Progress against the baseline.</b> A snapshot is taken automatically once data arrives (the official baseline) and then every month; an administrator can take one at any time. Snapshots cannot be edited or deleted, and every one is written to the audit log. A snapshot with coverage under 95% is marked <b>low coverage</b>: its numbers are incomplete, so no savings are claimed from it.</div>
+  <div class="kpis" id="progKpis"></div>
+  <div class="card"><h3>Footprint over time</h3><canvas id="progChart" height="220"></canvas>
+    <div class="legend"><span class="sw c1"></span>t CO&#8322;e a year <span class="sw c4"></span>Cost $k a year (right scale)</div></div>
+  <div class="card">
+    <div class="row small adminonly"><b>Take a snapshot now (admin)</b>
+      <input id="snapLabel" placeholder="Label, e.g. before pilot ring 1" style="width:260px">
+      <input id="snapAdmin" type="password" autocomplete="off" placeholder="Admin token (if not unlocked)" style="width:200px">
+      <button class="btn" id="snapTake">Take snapshot</button> <button class="btn ghost" id="snapCsv">Download CSV</button> <span id="snapMsg" class="muted"></span></div>
+    <div class="tablewrap" style="max-height:none"><table class="fleet" id="snapTable"></table></div>
+  </div>
+</section>
+
+<section id="tab-guide" class="panel active">
+  <div class="notice"><b>Guided demo:</b> four steps from data to a decision. <b>See</b> where IT stands today, pick one of the <b>options</b> (packages GreenSight builds from the evidence), <b>compare</b> it as groups of devices, then <b>decide</b> with the business case. Hypothetical 10,000-user company; the 61 systems are simulated and labelled.</div>
+  <div class="gstep"><div class="gnum">1</div><div class="gbody"><h3>See: the current state</h3><div class="kpis" id="guideSee"></div><div class="small" id="guideSeeTop"></div></div></div>
+  <div class="gstep"><div class="gnum">2</div><div class="gbody"><h3>Options: packages built from the evidence</h3>
+    <p class="muted small">Each package picks one option per device by a clear rule. Not-feasible options and devices with weak evidence are never counted.</p>
+    <div class="pkgcards compact" id="guidePkgs"></div></div></div>
+  <div class="gstep"><div class="gnum">3</div><div class="gbody"><h3>Compare: <span id="guidePkgName"></span>, grouped by action</h3>
+    <p class="muted small">Click a group to see every device in it, each with its own options and evidence.</p>
+    <div class="tablewrap" style="max-height:none"><table class="fleet clickrow" id="guideGroups"></table></div>
+    <button class="btn ghost" id="guideToOptions">All options and groups</button> <span class="muted small" id="guideEvidence"></span></div></div>
+  <div class="gstep"><div class="gnum">4</div><div class="gbody"><h3>Decide: the organization-wide business case for <span id="guidePkgName2"></span></h3><div class="kpis" id="guideDecide"></div>
+    <button class="btn primary" id="guideToBiz">Open the full business case</button> <span class="muted small">Organization figures are scaled from the monitored devices. Every change still needs the owner's approval and is measured again.</span></div></div>
+</section>
+
+<section id="tab-overview" class="panel">
+  <div class="notice" id="notice"><b>Demo:</b> hypothetical 10,000-user company (simulated sample of 61 systems). Read-only decision support. Simulated rows are labelled. Modelled watts and scenario inputs are estimates, not metered savings.</div>
+  <div class="kpis" id="kpis"></div>
+  <div class="grid2">
+    <div class="card">
+      <h3>Fleet utilisation over time</h3>
+      <canvas id="cpuChart" height="220"></canvas>
+      <div class="legend"><span class="sw c1"></span>Mean CPU % <span class="sw c2"></span>Mean memory % <span class="sw c3"></span>Mean GPU % (GPU hosts)</div>
+    </div>
+    <div class="card">
+      <h3>Fleet power draw (modelled W)</h3>
+      <canvas id="wattChart" height="220"></canvas>
+      <div class="legend">Sum of per-device mean watts in each interval. Watch the overnight floor: that is idle waste the power lever targets.</div>
+    </div>
+  </div>
+  <div class="grid2">
+    <div class="card">
+      <h3>Operating state right now</h3>
+      <div id="stateBar" class="statebar"></div>
+      <div id="stateLegend" class="legend"></div>
+      <p class="muted small">Busy/active/idle come from CPU on real agents. Sleep/off are explicit simulated states only. A silent device is <b>unknown</b>, never off.</p>
+    </div>
+    <div class="card">
+      <h3>Critical findings &amp; exceptions <span id="alertCount" class="pill"></span></h3>
+      <ul id="alerts" class="alerts"></ul>
+      <p class="muted small">Full list, event log and acknowledgement on the Alerts page. Notifications are configured in Admin › Notifications.</p>
+    </div>
+  </div>
+  <div class="grid2">
+    <div class="card"><h3>Carbon by region (t CO&#8322;e/yr, location-based)</h3><canvas id="regionChart" height="210"></canvas><div class="legend"><span class="sw" style="background:#2E7D5B"></span>Clean grid <span class="sw" style="background:#D9932B"></span>Mixed <span class="sw" style="background:#B5473A"></span>Coal/gas-heavy</div></div>
+    <div class="card"><h3>Lever snapshot (monitored fleet)</h3><div id="leverSnap" class="leversnap"></div></div>
+  </div>
+</section>
+
+<!-- ========================================================= EXCEPTIONS -->
+<section id="tab-exceptions" class="panel">
+  <div class="notice"><b>Critical findings and exceptions</b> are what needs attention now: hosts that stopped reporting, saturated resources, idle cloud VMs still billing, comatose servers, idle hosts on coal/gas-heavy grids, unsupported devices. The server checks every 30 s, keeps an <b>event log</b> (opened, last seen, resolved, acknowledged) and notifies the admin by email, SMS, phone push or webhook as set in Admin › Notifications.</div>
+  <div class="kpis" id="excKpis"></div>
+  <div class="filters">
+    <label>Severity <select id="eSev"><option value="">All</option><option value="critical">Critical</option><option value="high">High and above</option><option value="warn">Warning and above</option></select></label>
+    <label>Category <select id="eCat"><option value="">All</option></select></label>
+    <input id="eSearch" type="search" placeholder="Search device, site, text">
+    <span id="excCount" class="muted"></span>
+  </div>
+  <div class="tablewrap"><table class="fleet" id="excTable"><thead><tr><th>Severity</th><th>Category</th><th>Device</th><th>Region / site</th><th>Grid</th><th>Finding</th></tr></thead><tbody></tbody></table></div>
+  <div class="card" style="margin-top:14px">
+    <h3>Event log <span id="evCount" class="pill"></span></h3>
+    <div class="filters">
+      <label><input type="checkbox" id="evAll"> include resolved</label>
+      <button id="evAck" class="btn ghost">Acknowledge selected (admin)</button>
+      <span id="evNote" class="muted small"></span>
+    </div>
+    <div class="tablewrap" style="max-height:50vh"><table class="fleet" id="evTable"><thead><tr><th><input type="checkbox" id="evSelAll" aria-label="Select all"></th><th>#</th><th>Severity</th><th>Device</th><th>Finding</th><th>Opened</th><th>Last seen</th><th>Status</th><th>Notified</th></tr></thead><tbody></tbody></table></div>
+  </div>
+</section>
+
+<!-- ========================================================= REGIONS -->
+<section id="tab-regions" class="panel">
+  <div class="notice"><b>Region-wise view and grid carbon.</b> <b>Region</b> and <b>site</b> are your organisation's own regions and offices. Each office's systems use that office's electricity grid (EPA eGRID2023 subregion). Cloud and colocation servers are counted under the office that owns them, but their carbon uses the grid where they are <b>hosted</b> (colocation facility or cloud provider region), shown separately on the Cloud &amp; colo tab. Grids are labelled <span class="glabel Clean">Clean</span> below 0.25 kg CO&#8322;e/kWh, <span class="glabel Coal-gas-heavy">Coal/gas-heavy</span> at 0.40 or more (or &ge;25% coal) and <span class="glabel Mixed">Mixed</span> in between. Click a region to filter the whole dashboard.</div>
+  <div class="kpis" id="regKpis"></div>
+  <div class="card"><h3>Regions</h3><div class="tablewrap" style="max-height:none"><table class="fleet" id="regTable"></table></div>
+    <p class="muted small"><b>Clean-grid shift</b> = carbon avoided if movable on-prem/colo server load ran at the cleanest server site already in the estate (illustrative upper bound; latency, data location and DR separation apply).</p></div>
+  <div class="grid2">
+    <div class="card"><h3>Sites</h3><table class="mini" id="siteTable"></table></div>
+    <div class="card"><h3>Grid factors and generation mix (eGRID2023)</h3><table class="mini" id="gridTable"></table><div class="legend" id="mixLegend"></div></div>
+  </div>
+</section>
+
+<!-- ========================================================= EXTERNAL -->
+<section id="tab-external" class="panel">
+  <div class="notice"><b>External servers (cloud and colocation).</b> Each external server belongs to the office that owns it (region and site) and is <b>hosted</b> in a colocation facility or a cloud provider region. Expenses come from its monthly bill. Energy = measured/modelled watts, or for cloud VMs the Cloud Carbon Footprint estimate (W per vCPU at the observed utilisation + 0.392 W/GB memory), &times; the provider's or landlord's PUE. Carbon = facility kWh &times; the grid of the hosting location (location-based), reported as Scope 3 Category 1 purchased services.</div>
+  <div class="kpis" id="extKpis"></div>
+  <div class="tablewrap" style="max-height:none"><table class="fleet" id="extTable"></table></div>
+  <div class="card" style="margin-top:12px"><h3>Hosting locations (where external servers physically run)</h3><table class="mini" id="hostTable"></table></div>
+  <p class="muted small">Cloud embodied (manufacturing) emissions belong to the provider and are not added. Market-based figures from provider dashboards (e.g. AWS Customer Carbon Footprint Tool, Microsoft Emissions Impact Dashboard) can replace these estimates when available.</p>
+</section>
+
+<!-- ========================================================= BASELINE -->
+<section id="tab-baseline" class="panel">
+  <div class="notice"><b>IT carbon footprint baseline.</b> Annual Scope 2 (electricity for devices, plus server-room overhead via PUE) and Scope 3 (manufacturing emissions spread over service life), built from telemetry and inventory. Save it as the reference point; every later saving is measured against it.</div>
+  <div class="kpis" id="baseKpis"></div>
+  <div class="grid2">
+    <div class="card"><h3>Footprint by device class (monitored fleet)</h3><table class="mini" id="baseTable"></table><p class="muted small" id="baseQuality"></p></div>
+    <div class="card"><h3>Where the carbon is</h3><canvas id="baseChart" height="230"></canvas><div class="legend"><span class="sw c1"></span>Scope 2 operational <span class="sw c3"></span>Scope 3 (embodied + cloud/colo services)</div></div>
+  </div>
+  <div class="grid2">
+    <div class="card"><h3>Scaled to the organisation (telemetry averages &times; fleet counts)</h3><table class="mini" id="orgTable"></table><p class="muted small">Per-device averages from the monitored sample &times; 3,000 desktops, 2,000 laptops, 80 servers. A small sample is indicative only; the pilot measures a representative sample.</p></div>
+    <div class="card">
+      <h3>Baseline and verification</h3>
+      <p class="muted small">The official baseline snapshot (Progress page) compared with now. The difference is the verified reduction (same method, same factors).</p>
+      <div class="bizbtns"><button id="saveBase" class="btn">Open Progress</button><button id="exportBase" class="btn ghost">Export baseline (JSON)</button></div>
+      <table class="mini" id="compareTable"></table>
+    </div>
+  </div>
+  <div class="card"><h3>Baseline &rarr; target after actions</h3><div id="targetBar"></div><p class="muted small" id="targetNote"></p></div>
+  <div class="card small muted" id="baseFactors"></div>
+</section>
+
+<!-- ========================================================= FLEET -->
+<section id="tab-fleet" class="panel">
+  <div class="filters">
+    <label>Type <select id="fType"><option value="">All</option><option>server</option><option>desktop</option><option>laptop</option><option>edge</option><option>unknown</option></select></label>
+    <label>Hosting <select id="fHost"><option value="">All</option><option value="on-prem">On-prem</option><option value="endpoint">Endpoint</option><option value="colo">Colocation</option><option value="cloud">Cloud</option></select></label>
+    <label>Grid <select id="fGrid"><option value="">All</option><option>Clean</option><option>Mixed</option><option>Coal/gas-heavy</option></select></label>
+    <label>State <select id="fState"><option value="">All</option><option>busy</option><option>active</option><option>idle</option><option>sleep</option><option>off</option><option>unknown</option></select></label>
+    <label>Lever <select id="fLever"><option value="">Any</option><option value="power">Power management</option><option value="consolidate">Consolidate</option><option value="extend">Extend life</option><option value="replace">Replace</option><option value="rightsize">Right-size</option><option value="storage">Storage review</option><option value="evidence">Insufficient evidence</option></select></label>
+    <input id="fSearch" type="search" placeholder="Search name, role, OS">
+    <span id="fleetCount" class="muted"></span>
+  </div>
+  <div class="tablewrap">
+    <table class="fleet" id="fleetTable">
+      <thead><tr>
+        <th data-k="id">System</th><th data-k="type">Type</th><th data-k="region">Region / site</th><th data-k="grid">Grid</th><th data-k="state_now">State</th>
+        <th data-k="cpu_now" class="num">CPU now</th><th data-k="cpu95" class="num">CPU P95</th>
+        <th data-k="mem95" class="num">Mem P95</th><th data-k="gpu95" class="num">GPU P95</th>
+        <th data-k="watts_now" class="num">Watts</th><th data-k="coverage" class="num">Coverage</th><th data-k="pattern">AI pattern</th><th>Flags</th>
+      </tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+  <p class="muted small">Click a row for history, inventory, operating-state durations and the reasoning behind each flag.</p>
+</section>
+
+<!-- ========================================================= PATTERNS -->
+<section id="tab-patterns" class="panel">
+  <div class="notice"><b>Machine-learning pattern discovery.</b> Each device's 24-hour usage profile (day, evening and night load, P95, variability, GPU use, time asleep) is grouped with <b>k-means clustering</b>, an unsupervised learning method, separately for servers/edge and for endpoints. Clusters are named from their centres, each device gets a confidence score, and devices far from their cluster are flagged as unusual. Patterns inform which option is recommended; they never trigger changes.</div>
+  <div id="patternCards" class="levercards"></div>
+</section>
+
+<!-- ========================================================= LEVERS -->
+<section id="tab-levers" class="panel" data-merged="actions">
+  <div class="notice">Each flag is a <b>screening signal with its reason</b>. Before anything changes, a service owner must pass workload tests and approve it. Savings shown here are for the monitored devices only; the Business case page scales them to the organisation.</div>
+  <div id="leverCards" class="levercards"></div>
+</section>
+
+<!-- ========================================================= ACTION PLAN -->
+<section id="tab-options" class="panel">
+  <div class="notice"><b>Options:</b> GreenSight builds packages from the evidence, not from fixed lists. For every flagged device each package picks one option by its rule, then adds them up. Options marked <b>not feasible</b>, options that save nothing, and devices whose evidence is weak are never counted. Choose a package, compare it as groups of devices, and click a group to see each device.</div>
+  <div class="pkgcards" id="pkgCards"></div>
+  <div class="card">
+    <h3>Compare: <span id="pkgName"></span>, grouped by action <span class="muted small" id="pkgCount"></span></h3>
+    <p class="muted small">Untick a group to leave it out. Click a group to open the device detail for exactly those devices. For groups from several packages, choose <b>Custom</b>.</p>
+    <div class="row small" id="customBar" hidden><b>Start from:</b> <button class="btn ghost" data-copy="recommended">Recommended</button> <button class="btn ghost" data-copy="safe">Safe start</button>
+      <button class="btn ghost" data-copy="impact">Maximum impact</button> <button class="btn ghost" data-copy="low_cost">Low upfront cost</button> <button class="btn ghost" data-copy="empty">Empty</button> <span id="customOverlap"></span></div>
+    <div class="tablewrap" style="max-height:none"><table class="fleet clickrow" id="pkgGroups"></table></div>
+    <div class="row small"><button class="btn" id="pkgToBiz">Use this package in the business case</button> <span id="pkgEvidence" class="muted"></span></div>
+  </div>
+</section>
+
+<section id="tab-actions" class="panel">
+  <div class="loop">
+    <div class="lstep"><b>1 Measure</b><span>Agents report utilisation, state, power, inventory</span></div>
+    <div class="larrow">&rarr;</div>
+    <div class="lstep"><b>2 Detect</b><span>Rules find idle, comatose, over-specified, stale</span></div>
+    <div class="larrow">&rarr;</div>
+    <div class="lstep"><b>3 Decide</b><span>Owner checks service tests, approves</span></div>
+    <div class="larrow">&rarr;</div>
+    <div class="lstep"><b>4 Act</b><span>Policy, migration, purchase order, archive</span></div>
+    <div class="larrow">&rarr;</div>
+    <div class="lstep"><b>5 Verify</b><span>Same telemetry confirms kWh and CO&#8322;e drop</span></div>
+  </div>
+  <div id="findFilter" class="filterchip" hidden></div>
+  <div class="kpis" id="actKpis"></div>
+  <div class="filters">
+    <label>Lever <select id="aLever"><option value="">All</option><option value="power">Power management</option><option value="consolidate">Consolidation</option><option value="extend">Life extension</option><option value="rightsize">Right-size</option><option value="storage">Storage</option><option value="replace">Replace</option></select></label>
+    <label>Owner <select id="aOwner"><option value="">All</option></select></label>
+    <label>Status <select id="aStatus"><option value="">All</option><option>Proposed</option><option>Approved</option><option>Done</option><option>Rejected</option></select></label>
+    <button id="exportCsv" class="btn">Export work orders (CSV)</button>
+    <span id="actCount" class="muted"></span>
+  </div>
+  <div class="tablewrap">
+    <table class="fleet" id="actTable">
+      <thead><tr><th>#</th><th>Device</th><th>What the data shows</th><th>Recommended option</th><th>Owner</th><th class="num">kg CO&#8322;e/yr saved</th><th class="num">$/yr saved</th><th class="num">One-off</th><th class="num">Payback</th><th>Verify by</th><th>Status</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+  <p class="muted small">Click a row to open its See → Compare → Act panel. Ranked by carbon avoided, then value, then lowest effort. Statuses are saved on the server for everyone and logged (admin key needed to change them). Nothing changes on any device until an owner carries out the action. Organisation-wide figures are on the Business case page.</p>
+</section>
+
+<!-- ========================================================= BUSINESS CASE -->
+<section id="tab-business" class="panel">
+  <div class="notice"><b>Demo case.</b> The prototype uses a <b>hypothetical company with 10,000 users</b> (employees and contractors) for demonstration purposes. Its 5,000 company-owned endpoints and 80 servers drive this business case; personal devices (BYOD), shared and virtual desktops are out of scope. The live fleet shown in the other tabs is a 61-system simulated sample. The same model fits any organization: change the inputs.</div>
+  <div class="bizhead">
+    <div>
+      <h2>Hypothetical company business case (10,000 users; 5,000 company-owned endpoints; 80 servers)</h2>
+      <p class="muted">Defaults are the proposal's base case. Edit any input, tick out a lever that fails service tests, or calibrate counts from the telemetry shares observed above.</p>
+    </div>
+    <div class="bizbtns">
+      <button id="calibrate" class="btn">Calibrate from telemetry</button>
+      <button id="resetModel" class="btn ghost">Reset to proposal base case</button>
+    </div>
+  </div>
+  <div id="calNote" class="notice" hidden></div>
+  <div class="bizgrid">
+    <div class="card inputs" id="modelInputs"></div>
+    <div>
+      <div class="kpis small" id="bizKpis"></div>
+      <div class="card">
+        <h3>Per-lever value (full year)</h3>
+        <table class="mini" id="leverTable"></table>
+      </div>
+      <div class="grid2">
+        <div class="card"><h3>Cumulative net cash flow</h3><canvas id="cashChart" height="230"></canvas></div>
+        <div class="card"><h3>Sensitivity</h3><table class="mini" id="scenTable"></table><p id="breakeven" class="muted"></p>
+          <h3 style="margin-top:12px">Sustainability-adjusted ROSI (carbon price)</h3><table class="mini" id="carbonTable"></table>
+          <p class="muted small">Avoided CO₂e (operational + embodied) × carbon price, with the same year-1 ramp and 7% discounting. A carbon price is a value to society, not cash: NPV and payback above stay cash-only. EPA's $190/t (2023) is no longer used in U.S. federal analysis since 2025; it is shown as a sensitivity.</p></div>
+      </div>
+      <div class="card" id="mcCard">
+        <h3>Uncertainty: Monte Carlo (5,000 runs) and tornado</h3>
+        <div class="grid2" style="margin:0">
+          <div><table class="mini" id="mcTable"></table><p id="mcNote" class="muted small"></p></div>
+          <div><div class="muted small" style="margin-bottom:4px">NPV swing when each input moves from its low to its high value (others at base)</div><div id="tornado"></div></div>
+        </div>
+        <p class="muted small">Each input is drawn from a triangular distribution (low, most likely = your current value, high); costs are skewed upward to allow for overruns. Inputs are sampled independently, so correlated shocks (for example, a budget freeze that cuts several levers at once) are covered by the low-benefit scenario above, not by this simulation. Same seeded generator as <code>montecarlo.py</code>, so results are reproducible.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ========================================================= DATA REVIEW -->
+<section id="tab-data" class="panel">
+  <div class="notice"><b>Dark data</b> is data that is stored, backed up and powered but no longer used. Research suggests about half of stored data is dark. Here, a file is a <b>review candidate</b> if it was neither opened nor changed in 90 days. That is not proof it is unneeded: research, legal and backup retention rules apply, so the data owner decides. GreenSight reads only file dates and sizes from approved folders, never file contents, and never deletes anything. File names are shown only where the owner allowed it.</div>
+  <div class="kpis" id="dataKpis"></div>
+  <div class="grid2">
+    <div class="card"><h3>Data by time since last use</h3><table class="mini bars" id="darkAges"></table></div>
+    <div class="card"><h3>Data by file type</h3><table class="mini bars" id="darkTypes"></table></div>
+  </div>
+  <div class="grid2">
+    <div class="card"><h3>Folders scanned (click to see files)</h3><table class="mini" id="auditTable"></table></div>
+    <div class="card">
+      <h3 id="candTitle">Files not used in 90+ days</h3>
+      <input id="candSearch" type="search" placeholder="Search file names">
+      <table class="mini" id="candTable"></table>
+    </div>
+  </div>
+</section>
+
+<!-- ========================================================= ALERTS -->
+<section id="tab-agents" class="panel">
+  <div class="notice"><b>Agents and GreenSight's own footprint.</b> Administrators can change only how each agent behaves: mode, seconds between readings, upload batch, battery behaviour, optional checks and a time-limited pause. The dashboard can never run commands, change a computer's settings, install software, read files or change the server address or key. Every change is <b>proposed</b> by one person (admin token) and <b>signed</b> by a different approver with a private key that is not on this server; each agent checks the signature and every limit itself, ignores old or expired changes, and keeps its current settings if anything is wrong. Pauses and troubleshoot mode switch themselves off. Devices installed with <code>--no-remote-config</code> ignore this page.</div>
+  <h3 class="sectionh">GreenSight's own footprint <span class="muted small" id="fpBasis"></span></h3>
+  <div class="kpis" id="agKpis"></div>
+  <div class="tablewrap" style="max-height:none"><table class="fleet" id="fpTable"></table></div>
+  <div class="muted small" id="fpNote" style="margin:6px 0 16px"></div>
+  <div class="grid2">
+    <div class="card">
+      <h3>Agents <span class="muted small" id="agCount"></span></h3>
+      <div class="row small"><label>Site <select id="agSite"><option value="">All sites</option></select></label>
+        <label><input type="checkbox" id="agOnlyOff"> only agents not in sync</label></div>
+      <div class="tablewrap" style="max-height:46vh"><table class="fleet" id="agTable"><thead><tr><th><input type="checkbox" id="agSelAll" aria-label="Select all"></th><th>Agent</th><th>Site</th><th>Remote settings</th><th>Change</th><th>Mode</th><th>Reading / upload</th><th>Agent CPU</th><th>Agent RAM</th><th>Last seen</th></tr></thead><tbody></tbody></table></div>
+    </div>
+    <div class="card">
+      <h3>Propose a change (operator)</h3>
+      <div class="tokenrow">
+        <input id="agAdminToken" type="password" autocomplete="off" placeholder="Admin token">
+        <button id="agAdminLoad" class="btn ghost">Unlock</button>
+        <span id="agAdminStatus" class="muted small"></span>
+      </div>
+      <form id="agForm" autocomplete="off">
+        <div class="row small"><b>Apply to</b>
+          <label><input type="radio" name="scope" value="selected" checked> selected agents (<span id="agSelN">0</span>)</label>
+          <label><input type="radio" name="scope" value="site"> all agents at the site chosen on the left</label>
+          <label><input type="radio" name="scope" value="all"> all agents</label></div>
+        <div class="row small">Presets
+          <button type="button" class="btn ghost" data-preset="normal">Normal</button>
+          <button type="button" class="btn ghost" data-preset="eco">Eco</button>
+          <button type="button" class="btn ghost" data-preset="troubleshoot">Troubleshoot 1 h</button>
+          <button type="button" class="btn ghost" data-preset="pause">Pause 1 day</button>
+          <button type="button" class="btn ghost" data-preset="defaults">Reset to defaults</button></div>
+        <label class="row">Mode <select name="mode"><option value="normal">Normal (reading every 60 s)</option><option value="eco">Eco (every 5 min)</option><option value="troubleshoot">Troubleshoot (every 15 s, switches back by itself)</option></select></label>
+        <label class="row">Seconds between readings <input type="number" name="interval_seconds" min="15" max="3600" value="60" style="width:90px"> <span class="muted small">15 to 3,600</span></label>
+        <label class="row">Upload every <input type="number" name="upload_every_seconds" min="60" max="900" value="300" style="width:90px"> s <span class="muted small">60 to 900; batching lets the network adapter rest</span></label>
+        <label class="row">On battery <select name="on_battery"><option value="slow">Read 4x less often</option><option value="pause">Pause</option></select></label>
+        <label class="row">Troubleshoot for <input type="number" name="troubleshoot_h" min="1" max="24" value="1" style="width:70px"> h <span class="muted small">at most 24 h</span></label>
+        <label class="row">Pause monitoring for <input type="number" name="pause_h" min="0" max="168" value="0" style="width:70px"> h <span class="muted small">0 = no pause; at most 7 days; opens an event</span></label>
+        <div class="boxes small">Checks: <label><input type="checkbox" name="chk_gpu" checked> GPU</label> <label><input type="checkbox" name="chk_sleep_settings" checked> sleep settings</label> <label><input type="checkbox" name="chk_encryption" checked> encryption (always on for sensitive devices)</label> <label><input type="checkbox" name="chk_dark_data" checked> dark-data scan</label></div>
+        <label class="row">Your name <input name="proposed_by" placeholder="Proposer" style="width:160px"> Reason <input name="note" placeholder="e.g. pilot ring 2 back to normal" style="flex:1"></label>
+        <label class="row small" id="agLargeRow" hidden><input type="checkbox" name="confirm_large"> I confirm this change affects more than 50 agents</label>
+        <button class="btn" type="submit">Propose change</button> <span id="agResult" class="muted small"></span>
+      </form>
+    </div>
+  </div>
+  <div class="card">
+    <h3>Changes waiting for a second person to sign (approver)</h3>
+    <div class="muted small">The approver checks exactly what will be signed, then signs it in this browser with the approver private key file. The key is read only by this page and never sent to the server. In production the key sits on a hardware security key.</div>
+    <div id="agPending"></div>
+  </div>
+  <div class="grid2">
+    <div class="card"><h3>Change history</h3><div class="tablewrap" style="max-height:40vh"><table class="fleet" id="agHist"></table></div></div>
+    <div class="card"><h3>Audit log <span id="agChain" class="muted small"></span></h3><div class="tablewrap" style="max-height:40vh"><table class="fleet" id="agAudit"></table></div></div>
+  </div>
+</section>
+
+<section id="tab-alerts" class="panel">
+  <div class="notice"><b>Admin only.</b> Choose which critical events are sent, to whom and how. Settings are stored on the server in <code>.runtime/alert_settings.json</code>; passwords and tokens are never sent back to the browser. Viewers with the read token cannot see or change this page. The admin token is in <code>.runtime/credentials.json</code> and is never included in share links.</div>
+  <div class="tokenrow">
+    <input id="adminToken" type="password" autocomplete="off" placeholder="Admin token">
+    <button id="adminLoad" class="btn">Unlock settings</button>
+    <span id="adminStatus" class="muted small"></span>
+  </div>
+  <form id="alertForm" hidden autocomplete="off">
+    <div class="grid2">
+      <div class="card">
+        <h3>What to send</h3>
+        <label class="row"><input type="checkbox" name="enabled"> <b>Notifications on</b></label>
+        <label class="row">Minimum severity <select name="min_severity"><option value="critical">Critical only</option><option value="high">High and critical</option><option value="warn">Warning and above</option><option value="info">Everything</option></select></label>
+        <div class="muted small" style="margin:8px 0 4px">Event types</div>
+        <div id="catBoxes" class="boxes"></div>
+        <div class="muted small" style="margin:8px 0 4px">Regions (none ticked = all regions)</div>
+        <div id="regBoxes" class="boxes"></div>
+        <label class="row">Do not repeat the same event within <input type="number" name="cooldown_minutes" min="1" max="1440" style="width:80px"> min</label>
+        <label class="row">At most <input type="number" name="max_per_hour" min="1" max="500" style="width:80px"> notification batches per hour</label>
+        <label class="row">Check every <input type="number" name="evaluate_seconds" min="10" max="3600" style="width:80px"> s</label>
+        <label class="row"><input type="checkbox" name="notify_resolved"> Also notify when an event resolves</label>
+        <label class="row">Dashboard link in messages <input type="url" name="dashboard_url" placeholder="https://... (without token)" style="flex:1"></label>
+        <div class="muted small" style="margin:8px 0 4px">Sensitive devices (admin-tagged). Device IDs separated by commas. Extra checks: alert if not encrypted, encryption unknown, or a sensitive laptop/desktop stops reporting. GreenSight never encrypts, locks or wipes; act through your device-management tool (e.g. Intune or Jamf).</div>
+        <textarea name="sensitive_devices" rows="2" style="width:100%" placeholder="e.g. FIN-LT-01, HR-LT-02"></textarea>
+      </div>
+      <div class="card">
+        <h3>Email <label class="sw2"><input type="checkbox" name="email.enabled"> on</label></h3>
+        <div class="formgrid">
+          <label>SMTP server<input name="email.smtp_host" placeholder="smtp.office365.com"></label>
+          <label>Port<input type="number" name="email.smtp_port" min="1" max="65535"></label>
+          <label>Security<select name="email.security"><option value="starttls">STARTTLS (587)</option><option value="ssl">SSL/TLS (465)</option><option value="none">None (local relay only)</option></select></label>
+          <label>Username<input name="email.username"></label>
+          <label>Password / app password<input type="password" name="email.password" data-secret="email.password"></label>
+          <label>From address<input name="email.from_addr" placeholder="greensight@your-org.edu"></label>
+          <label class="wide">Admin emails (comma separated)<input name="email.admin_emails"></label>
+          <label class="wide">Other recipients chosen by admin<input name="email.other_emails"></label>
+        </div>
+        <button type="button" class="btn ghost test" data-ch="email">Send test email</button>
+      </div>
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <h3>Phone: SMS via Twilio <label class="sw2"><input type="checkbox" name="sms.enabled"> on</label></h3>
+        <div class="formgrid">
+          <label>Account SID<input name="sms.account_sid"></label>
+          <label>Auth token<input type="password" name="sms.auth_token" data-secret="sms.auth_token"></label>
+          <label>From number (E.164)<input name="sms.from_number" placeholder="+15095550100"></label>
+          <label class="wide">Admin phone numbers (comma separated, E.164)<input name="sms.to_numbers" placeholder="+15095551234, +15095555678"></label>
+        </div>
+        <button type="button" class="btn ghost test" data-ch="sms">Send test SMS</button>
+        <h3 style="margin-top:14px">Phone: push via ntfy app (free) <label class="sw2"><input type="checkbox" name="push.enabled"> on</label></h3>
+        <div class="formgrid">
+          <label>ntfy server<input name="push.server" placeholder="https://ntfy.sh"></label>
+          <label>Topic (hard to guess)<input name="push.topic" placeholder="greensight-x7k2p9"></label>
+          <label class="wide">Access token (optional)<input type="password" name="push.token" data-secret="push.token"></label>
+        </div>
+        <button type="button" class="btn ghost test" data-ch="push">Send test push</button>
+      </div>
+      <div class="card">
+        <h3>Teams / Slack / webhook <label class="sw2"><input type="checkbox" name="webhook.enabled"> on</label></h3>
+        <div class="formgrid">
+          <label>Format<select name="webhook.format"><option value="teams">Microsoft Teams (Workflows)</option><option value="slack">Slack incoming webhook</option><option value="generic">Generic JSON</option></select></label>
+          <label class="wide">Webhook URL (stored as a secret)<input type="password" name="webhook.url" data-secret="webhook.url"></label>
+        </div>
+        <button type="button" class="btn ghost test" data-ch="webhook">Send test webhook</button>
+        <div class="bizbtns" style="margin-top:18px">
+          <button type="submit" class="btn">Save settings</button>
+          <button type="button" id="evalNow" class="btn ghost">Evaluate events now</button>
+        </div>
+        <pre id="alertResult" class="result"></pre>
+        <p class="muted small">Secret fields show <i>(saved)</i> when a value is stored; leave them blank to keep it. Messages contain device, site and finding only: no user names, file contents or tokens.</p>
+      </div>
+    </div>
+  </form>
+</section>
+
+<!-- ========================================================= METHODS -->
+<section id="tab-methods" class="panel">
+  <div class="card prose">
+    <h3>Demo case</h3>
+    <p>This prototype uses a hypothetical company with 10,000 users (employees and contractors) for demonstration purposes. It is not a real organization: the business-case defaults are planning assumptions from published data, and the 61 systems in the live fleet are simulated. Real agents report through the same API, and the model works for any organization.</p>
+    <h3>The problem this prototype addresses</h3>
+    <p>Organizations know which actions cut IT cost and carbon, but lack device-level evidence when they decide. GreenSight closes the three research gaps behind this:</p>
+    <ul>
+      <li><b>1 Measurement gap</b> (no one can see IT's carbon): the <b>See: current state</b> section: Overview, Carbon baseline, Regions &amp; grid, Devices, Cloud &amp; colocation.</li>
+      <li><b>2 Decision gap</b> (choices by age or energy, not lifetime carbon): the <b>Compare</b> section (Options &amp; groups built from the evidence, Device detail with every option, money and carbon; Usage patterns) and <b>Decide</b> (Business case).</li>
+      <li><b>3 Verification gap</b> (savings claimed, not checked): <b>See › Progress</b> (monthly baseline snapshots), Findings statuses up to Verified, Alerts and event log, Dark data, Excel/CSV reports.</li>
+    </ul>
+    <h3>How GreenSight reaches each conclusion</h3>
+    <ol>
+      <li><b>Collection.</b> Agents push CPU, memory, disk, network, optional NVIDIA GPU, configured sleep timeout, last-input time (Windows) and declared inventory. The simulator sends the same fields, labelled <i>simulated</i>.</li>
+      <li><b>Durations.</b> Each sample's state is credited until the next sample, capped at 2.5 x its interval (max 1 hour, the longest interval agents allow). Remaining gaps are <b>unknown</b>. Real agents can never report sleep/off.</li>
+      <li><b>Evidence gate.</b> A device is screened only with &ge;30 samples, &ge;80% coverage and a minimum observed span (8 h for real agents; 10 min for the simulator, which compresses a day into 5 minutes).</li>
+      <li><b>Power management.</b> Desktop never slept and was idle with no user for &ge;25% of covered time. Saving = (idle W &minus; 3 W) &times; share &times; 8,760 h. FEMP reference: 294 vs 54 kWh/yr.</li>
+      <li><b>Consolidation.</b> Server P95 CPU &lt;20%, memory &lt;50%, GPU &lt;10%. Below 5% CPU = comatose. Saving = W &times; 8.76 &times; PUE 1.54 kWh plus $2,000/yr licence and maintenance (ENERGY STAR).</li>
+      <li><b>Life extension.</b> Endpoint aged &ge;3.5 years with P95 CPU &lt;70%, memory &lt;80%, battery &ge;70% and support available: extend one year (avoids ~81 kg CO&#8322;e manufacturing, Dell Latitude 5450 PCF). Otherwise replace.</li>
+      <li><b>Right-sizing.</b> 32 GB+ or GPU endpoint with P95 CPU and memory &lt;40% and GPU &lt;10%: specify lower at next purchase.</li>
+      <li><b>Storage.</b> Owner review of files whose access and modification times are both older than 90 days.</li>
+      <li><b>Carbon baseline.</b> Scope 2 = annual on-prem kWh (servers &times; site PUE) &times; the device's own grid factor (U.S. average 0.350 kg/kWh when no grid is declared). Cloud and colocation electricity is reported under Scope 3 (purchased services). Scope 3 = manufacturing kg &divide; service life (laptop 81 kg / 4 yrs from Dell PCF; desktop, server, edge and GPU values are labelled assumptions to replace with supplier footprints).</li>
+      <li><b>AI patterns.</b> k-means (k-means++ seeding, fixed seed) on eight standardised features of each device's 24-hour profile; confidence = margin between nearest and second-nearest cluster centre; unusual = distance &gt; 2.5 &times; the median.</li>
+      <li><b>Options.</b> Each finding gets 2&ndash;6 options with value, kWh, kg CO&#8322;e, one-off cost, payback, pros and cons. Recommended = largest carbon reduction among feasible options, then best five-year net value, then lowest effort. The usage pattern sets feasibility (for example, no night sleep for night-batch devices).</li>
+      <li><b>Device detail.</b> Every flag carries a playbook action, owner, effort, carbon scope (Scope 2 electricity or Scope 3 manufacturing) and a verification check that reuses the same telemetry, closing the loop from measurement to verified reduction.</li>
+      <li><b>Regions and grid.</b> Each device reports site, region and eGRID subregion (or cloud provider + region, mapped to the grid that supplies it). Carbon = kWh &times; PUE &times; that grid's eGRID2023 total-output CO&#8322;e rate (NWPP 0.288, CAMX 0.199, RFCW 0.416, SRVC 0.269, ERCT 0.336, NYUP 0.110, U.S. 0.350 kg/kWh). Label: Clean &lt;0.25, Coal/gas-heavy &ge;0.40 or &ge;25% coal, otherwise Mixed; generation mix from eGRID2023 Table 2.</li>
+      
+      <li><b>External servers.</b> Cost from the declared monthly bill. Cloud energy without watts: Cloud Carbon Footprint vCPU method (AWS 0.74&ndash;3.5 W, Azure 0.78&ndash;3.76 W per vCPU, + 0.392 W/GB memory) &times; provider PUE (AWS 1.15, Azure 1.12). Colocation and cloud carbon is Scope 3 Cat. 1 (location-based estimate); cloud hardware embodied emissions are the provider's.</li>
+      <li><b>Exceptions and events.</b> Severity: critical (server/edge/cloud host silent, saturated infrastructure), high (resource pressure, idle cloud VM still billing, comatose server, idle host on coal/gas-heavy grid, unsupported device), warning (gaps, idle GPU, weak battery), info. <b>Sensitive devices</b> (declared at install with --sensitive or tagged by an admin): critical if the disk is not encrypted, high if encryption is unknown or a sensitive laptop/desktop stops reporting. Encryption status is read-only (manage-bde, fdesetup, lsblk); actions happen in the device-management tool, never in GreenSight. The server re-evaluates every 30 s; an event opens on first sight, resolves after it clears for 2.5 cycles, and notifies once per cooldown.</li>
+      <li><b>Business case.</b> Year 1 counts the ramp share of benefits. NPV = &Sigma; CF<sub>t</sub>/(1+r)<sup>t</sup>. ROSI = (PV benefits &minus; PV costs)/PV costs. Sustainability-adjusted ROSI adds PV of avoided t CO&#8322;e &times; a carbon price (default $0; sensitivities $51 and $190/t, EPA) to the benefits. Electricity $0.1341/kWh (EIA 2025 commercial), 0.350 kg CO&#8322;e/kWh (EPA eGRID2023 U.S.).</li>
+    </ol>
+    <h3>Boundaries</h3>
+    <p>Utilisation is not the same as need: accessibility, specialist software, confidentiality and resilience can justify any device. Modelled watts are not meter readings. Telemetry is used for resource planning only, never for employee performance. GreenSight issues no commands, changes no settings on monitored computers and deletes nothing; the only thing administrators can change is each agent's own behaviour, through signed, limited changes (Agents tab).</p>
+  </div>
+</section>
+</main>
+
+<aside id="drawer" class="drawer" hidden>
+  <div class="drawerhead"><div><h2 id="dTitle"></h2><div id="dRole" class="muted"></div></div><button id="dClose" class="btn ghost" aria-label="Close">Close</button></div>
+  <div id="dBody"></div>
+  <canvas id="devChart" height="200"></canvas>
+  <div class="legend"><span class="sw c1"></span>CPU % <span class="sw c2"></span>Memory % <span class="sw c3"></span>GPU % <span class="sw c4"></span>Watts (right scale)</div>
+</aside>
+
+<aside id="fDrawer" class="drawer fdrawer" hidden>
+  <div class="drawerhead"><div><h2 id="fTitle"></h2><div id="fRole" class="muted"></div></div>
+    <div><button id="fFull" class="btn ghost" title="Open this finding on its own page in a new tab">Open in new tab</button> <button id="fClose" class="btn ghost" aria-label="Close">Close</button></div></div>
+  <div class="fsteps"><a href="#fSee">1 See</a><a href="#fCompare">2 Compare</a><a href="#fAct" class="adminonly">3 Act</a></div>
+  <section id="fSee"><h3>1 See: the evidence</h3><div id="fSeeBody"></div></section>
+  <section id="fCompare"><h3>2 Compare: the options</h3><div id="fCompareBody"></div></section>
+  <section id="fAct" class="adminonly"><h3>3 Act: decide and track</h3><div id="fActBody"></div></section>
+</aside>
+
+<div id="shareModal" class="modal" hidden>
+  <div class="modalbox">
+    <div class="drawerhead"><h2>Scan to open the dashboard</h2><button id="shareClose" class="btn ghost">Close</button></div>
+    <div id="shareQr" class="shareqr"></div>
+    <p id="shareNote" class="small"></p>
+    <div class="row small"><input id="shareLink" readonly style="flex:1"><button id="shareCopy" class="btn">Copy link</button></div>
+    <p class="muted small">Read-only: viewers can look but cannot change settings, statuses, snapshots or agents. The link stops working when the presenter's session ends; run launch.py --rotate-tokens afterwards to revoke it.</p>
+  </div>
+</div>
+
+<footer class="foot">GreenSight IT v2.1 &middot; IT 632 Sustainable IT &middot; read-only pilot &middot; <span id="genTime"></span></footer>
+<script src="app.js?v=2.1.8"></script>
+</body>
+</html>

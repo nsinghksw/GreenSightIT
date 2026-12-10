@@ -1,0 +1,4 @@
+# Copyright (c) 2026 Nishant Singh
+# SPDX-License-Identifier: MIT
+psutil>=5.9   # real agent only; server, simulator and dashboard use the standard library
+cryptography>=42   # optional: signed run-time agent settings (agents and server); without it agents keep local settings
